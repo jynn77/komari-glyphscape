@@ -261,6 +261,25 @@
   .scene-still-pond { display: none; }
 }
 
+/* The vivid koi: ascii-koi's life-like fish on their own water. Laid out like
+   the pond, with the same bottom fade so the fish swim off into the paper. */
+.koi,
+.scene-still-koi {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 120px), transparent);
+}
+.koi[hidden] { display: none; }
+@media (forced-colors: active) {
+  .koi,
+  .scene-still-koi { display: none; }
+}
+
 /* The realm: the head of the page, behind the header and the overview and
    nowhere else, as the pond is. Its lower edge fades into the page,
    so the graveyard sinks into it rather than ending on a line. */

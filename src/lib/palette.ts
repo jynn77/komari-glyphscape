@@ -1,3 +1,4 @@
+import { setKoiTheme } from "@/lib/koi"
 import { setPondTheme, stir } from "@/lib/pond"
 import { setRealmTheme } from "@/lib/realm"
 import { hush } from "@/lib/still"
@@ -64,10 +65,12 @@ export function applyPalette(dark: boolean, animate = false) {
   if (blend && crossFade(() => {
     setPondTheme(dark, 0)
     setRealmTheme(dark, 0)
+    setKoiTheme(dark)
     toggle()
   })) return
   setPondTheme(dark, blend ? FADE : 0)
   setRealmTheme(dark, blend ? FADE : 0)
+  setKoiTheme(dark)
   if (!blend) {
     // At once: every transition held, so nothing fades on its own.
     atOnce(toggle)

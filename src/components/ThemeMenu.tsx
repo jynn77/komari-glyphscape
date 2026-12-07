@@ -1,10 +1,11 @@
 import { ChoiceMenu, type MenuIcon } from "@/components/ChoiceMenu"
-import { AutoIcon, GhostIcon, GhostOffIcon, KoiIcon, KoiOffIcon, MoonIcon, SunIcon } from "@/components/icons"
+import { AutoIcon, GhostIcon, GhostOffIcon, KoiIcon, KoiOffIcon, KoiVividIcon, KoiVividOffIcon, MoonIcon, SunIcon } from "@/components/icons"
+import { preloadKoi } from "@/lib/koi"
 import { preloadPond } from "@/lib/pond"
 import { preloadRealm } from "@/lib/realm"
 
 export type ThemeChoice = "light" | "dark" | "auto"
-export type SceneChoice = "pond" | "wraith" | "off"
+export type SceneChoice = "pond" | "koi" | "wraith" | "off"
 
 const CHOICES = [
   { value: "light", label: "浅色", Icon: SunIcon },
@@ -14,6 +15,7 @@ const CHOICES = [
 
 const SCENES = [
   { value: "pond", label: "锦鲤", Icon: KoiIcon },
+  { value: "koi", label: "灵鲤", Icon: KoiVividIcon },
   { value: "wraith", label: "幽灵", Icon: GhostIcon },
   { value: "off", label: "收起", Icon: null },
 ] as const
@@ -38,11 +40,12 @@ export function ThemeMenu({ choice, onPick }: { choice: ThemeChoice; onPick: (ch
 }
 
 /**
- * The visitor's scene: koi pond, ghost realm, or collapsed. Matches ThemeMenu
- * in the header; when collapsed, shows the active scene's struck-through icon.
+ * The visitor's scene: koi pond, life-like koi, ghost realm, or collapsed.
+ * Matches ThemeMenu in the header; when collapsed, shows the active scene's
+ * struck-through icon.
  */
-export function SceneMenu({ choice, scene, onPick }: { choice: SceneChoice; scene: "pond" | "wraith"; onPick: (choice: SceneChoice) => void }) {
-  const offIcon: MenuIcon = scene === "wraith" ? GhostOffIcon : KoiOffIcon
+export function SceneMenu({ choice, scene, onPick }: { choice: SceneChoice; scene: "pond" | "koi" | "wraith"; onPick: (choice: SceneChoice) => void }) {
+  const offIcon: MenuIcon = scene === "wraith" ? GhostOffIcon : scene === "koi" ? KoiVividOffIcon : KoiOffIcon
   const current = SCENES.find((c) => c.value === choice)!
   const CurrentIcon = current.Icon ?? offIcon
   const items = SCENES.map((item) => ({ ...item, Icon: item.Icon ?? offIcon }))
@@ -58,6 +61,7 @@ export function SceneMenu({ choice, scene, onPick }: { choice: SceneChoice; scen
       // not wait on the network.
       onOpen={() => {
         preloadPond()
+        preloadKoi()
         preloadRealm()
       }}
       buttonClassName={ICON_BUTTON}

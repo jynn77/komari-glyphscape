@@ -89,6 +89,34 @@ export const KoiOffIcon = memo(function KoiOffIcon(p: Props) {
   )
 })
 
+/** Two koi, one above the other, with a wake: the life-like koi scene. */
+export const KoiVividIcon = memo(function KoiVividIcon(p: Props) {
+  return (
+    <Icon {...p}>
+      <g transform="translate(1 -0.4)">
+        <path d="M5 8.4c2.2-3.4 6.6-4.3 9.6-1.9.8.6 1.4 1.3 1.9 2-.5.7-1.1 1.4-1.9 2-3 2.4-7.4 1.5-9.6-1.9Z" />
+        <path d="M5 8.4 2.9 6.3M5 8.4 2.9 10.6" />
+        <Dot x={14.7} y={8} r={0.8} />
+      </g>
+      <g transform="translate(-0.6 4.6) scale(0.82)">
+        <path d="M5 8.4c2.2-3.4 6.6-4.3 9.6-1.9.8.6 1.4 1.3 1.9 2-.5.7-1.1 1.4-1.9 2-3 2.4-7.4 1.5-9.6-1.9Z" />
+        <path d="M5 8.4 2.9 6.3M5 8.4 2.9 10.6" />
+        <Dot x={14.7} y={8} r={0.8} />
+      </g>
+    </Icon>
+  )
+})
+
+/** The same two koi, struck through: the life-like scene is put away. */
+export const KoiVividOffIcon = memo(function KoiVividOffIcon(p: Props) {
+  return (
+    <Icon {...p}>
+      <path d="M6.2 7.2c2.2-2.7 5.8-3.2 8.3-1.4M4.4 12.6c1.7 2.4 5 3 7.4 1.6" />
+      <path d="m3.5 3.5 17 17" />
+    </Icon>
+  )
+})
+
 /** A sun ringed with dots rather than rays. */
 export const SunIcon = memo(function SunIcon(p: Props) {
   return (

@@ -15,6 +15,7 @@ import { readMeSnapshot, recordMeSnapshot } from "@/lib/admin"
 import { api, useNodes } from "@/lib/api"
 import { cachedConfig, DEFAULTS, loadConfig, type Config } from "@/lib/config"
 import { isSortKey, narrow, NO_FILTERS, type Filters } from "@/lib/filter"
+import { preloadKoi } from "@/lib/koi"
 import { applyPalette, applyScene, transitionPalette } from "@/lib/palette"
 import { preloadPond } from "@/lib/pond"
 import { preloadRealm } from "@/lib/realm"
@@ -320,8 +321,10 @@ export default function App() {
   const [shown, setShown] = useState(() => stored("inkpond:pond") !== "off")
   const [pickedScene, setPickedScene] = useState(() => stored("inkpond:scene"))
   const [siteScene] = useState(() => stored("inkpond:scene-site"))
-  const scene: "pond" | "wraith" =
-    pickedScene === "pond" || pickedScene === "wraith" ? pickedScene : (config?.scene ?? (siteScene === "wraith" ? "wraith" : "pond"))
+  const scene: "pond" | "koi" | "wraith" =
+    pickedScene === "pond" || pickedScene === "koi" || pickedScene === "wraith"
+      ? pickedScene
+      : (config?.scene ?? (siteScene === "wraith" ? "wraith" : siteScene === "koi" ? "koi" : "pond"))
   useEffect(() => {
     if (config) store("inkpond:scene-site", config.scene)
   }, [config])
@@ -416,11 +419,12 @@ export default function App() {
     loadMe()
     // Requested alongside /me, not after it. It never rejects.
     void loadConfig().then(setConfig)
-    // Once the page is up: the node page, the panel, and both scene engines,
-    // so neither a click on a card nor a switch of scene waits on the network.
+    // Once the page is up: the node page, the panel, and all three scene
+    // engines, so neither a click on a card nor a switch waits on the network.
     const runIdle = () => {
       void loadDetail()
       preloadPond()
+      preloadKoi()
       preloadRealm()
     }
     if (typeof requestIdleCallback === "function") {
@@ -635,6 +639,9 @@ export default function App() {
           <span className="mx-1.5 opacity-50">·</span>
           锦鲤来自{" "}
           <a className="hover:text-foreground" href="https://github.com/stqfdyr/ascii-pond" target="_blank" rel="noreferrer">ascii-pond</a>
+          <span className="mx-1.5 opacity-50">·</span>
+          灵鲤来自{" "}
+          <a className="hover:text-foreground" href="https://github.com/i098/ascii-koi" target="_blank" rel="noreferrer">ascii-koi</a>
           <span className="mx-1.5 opacity-50">·</span>
           幽灵来自{" "}
           <a className="hover:text-foreground" href="https://github.com/Ethan2258/ascii-ghost" target="_blank" rel="noreferrer">ascii-ghost</a>
