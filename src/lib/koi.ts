@@ -64,9 +64,10 @@ export function startKoi(canvas: HTMLCanvasElement): () => void {
       className: "koi",
       fps: SCENE_FPS,
       maxDpr: sceneDpr,
-      // The engine paints its own ink-green / warm-paper floor and waves; the
-      // theme's `.koi` CSS gives it the same bottom fade as the other scenes.
-      ripples: false,
+      // Show the water surface (source site's look): koi wakes and pointer
+      // splashes draw `·˙~≈` ripples on open water. The theme's `.koi` CSS gives
+      // it the same bottom fade as the other scenes.
+      ripples: true,
     })
   })
   return () => {

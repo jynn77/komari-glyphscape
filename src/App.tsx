@@ -314,6 +314,11 @@ export default function App() {
     () => ({ show: settings.show_ping, probes: settings.ping_probes, hours: Number(settings.ping_hours) || 1 }),
     [settings.show_ping, settings.ping_probes, settings.ping_hours],
   )
+  // The full-page background mode (theme setting `global_bg`): a root class the
+  // scene canvases key off to pin themselves to the viewport behind all content.
+  useEffect(() => {
+    document.documentElement.classList.toggle("scene-fixed", settings.global_bg === true)
+  }, [settings.global_bg])
   // The scene behind the head of the page: the koi pond or the ghost realm, each
   // in its own palette. The visitor's own choice, else the operator's default
   // (as this browser saw it last, until the settings arrive). Put away, the

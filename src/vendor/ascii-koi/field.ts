@@ -60,7 +60,10 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
   const fontSize = options.fontSize ?? 14;
   const lineH = fontSize * (options.lineHeight ?? 1.2);
   const font = `${fontSize}px ${options.fontFamily ?? "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"}`;
-  const background = options.background ?? POND_BG_HEX;
+  // [patch] Read the floor colour at draw time. POND_BG_HEX is a live binding that
+  // setWaterTheme() swaps with the palette; caching it here left a dark floor under
+  // the light scene until the canvas was remounted (dark floor + pale fish = odd).
+  const background = () => options.background ?? POND_BG_HEX;
   const makeScene = options.scene ?? ((cols: number, rows: number) => new Pond(cols, rows));
   const reduced = options.reducedMotion ?? window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const ripples = options.ripples ?? false;
@@ -103,9 +106,10 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
   }
 
   function draw() {
-    if (background === "transparent") ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const bg = background();
+    if (bg === "transparent") ctx.clearRect(0, 0, canvas.width, canvas.height);
     else {
-      ctx.fillStyle = background;
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     const { W, field } = scene;

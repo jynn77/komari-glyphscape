@@ -21,6 +21,7 @@ export type Config = {
   scene: "pond" | "koi" | "wraith"
   pond_feed: boolean
   pond_fish: "auto" | "few" | "many"
+  global_bg: boolean
 }
 
 type Field = {

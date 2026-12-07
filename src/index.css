@@ -296,6 +296,38 @@
   mask-image: linear-gradient(to bottom, transparent, #000 160px, #000 calc(100% - 90px), transparent);
 }
 .realm[hidden] { display: none; }
+
+/* Global fixed background mode (`global_bg`): the scene leaves the head band and
+   pins itself to the whole viewport, behind every card, visible while scrolling.
+   The engines watch the canvas itself via ResizeObserver, so each redraws its grid
+   for the new full-viewport box. Dimmed so copy laid over it stays legible; the
+   bottom fade is dropped (a wallpaper has no edge to sink into). */
+:root.scene-fixed .scene-band > .pond,
+:root.scene-fixed .scene-band > .koi,
+:root.scene-fixed .scene-band > .realm,
+:root.scene-fixed .scene-still-pond,
+:root.scene-fixed .scene-still-koi,
+:root.scene-fixed .scene-still-realm {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+:root.scene-fixed.dark .scene-band > .pond,
+:root.scene-fixed.dark .scene-band > .koi,
+:root.scene-fixed.dark .scene-band > .realm,
+:root.scene-fixed.dark .scene-still-pond,
+:root.scene-fixed.dark .scene-still-koi,
+:root.scene-fixed.dark .scene-still-realm {
+  opacity: 0.6;
+}
+/* With a full-page wallpaper the realm's head-only side vignette would end
+   mid-scroll; the dim above already keeps its copy readable. */
+:root.scene-fixed .isolate:has(> .realm:not([hidden]))::after { display: none; }
+
 /* Over the light realm's grey sky, secondary text takes one step darker to stay legible. */
 :root:not(.dark) .isolate:has(> .realm) {
   --muted-foreground: #242a28;
