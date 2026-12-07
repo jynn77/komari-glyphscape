@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    # Prose changes nothing a compiler or linter can check.
+    paths-ignore: ["**.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "LICENSE"]
+
+# A new push supersedes any run still in progress for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The version lives in three places. Komari reads komari-theme.json to
+      # decide whether an installed theme has an update, so package.json and
+      # package-lock.json must agree with it or installs/updates misbehave.
+      - run: |
+          V=$(node -p "require('./komari-theme.json').version")
+          for f in package.json package-lock.json; do
+            [ "$(node -p "require('./$f').version")" = "$V" ] || { echo "::error file=$f::version differs from komari-theme.json $V"; exit 1; }
+          done
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
