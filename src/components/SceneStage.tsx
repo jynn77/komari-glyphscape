@@ -15,11 +15,12 @@ const EASE = "cubic-bezier(0.37, 0, 0.63, 1)"
  * hero `.isolate` wrapper so `:has(> .realm)` keeps matching, while cross-fading
  * a snapshot of the outgoing canvas across switches (`pond` <-> `koi` <-> `wraith` <-> `off`).
  */
-export function SceneStage({ hostRef, scene, feed, fish }: {
+export function SceneStage({ hostRef, scene, feed, fish, koiFollow }: {
   hostRef: RefObject<HTMLDivElement | null>
   scene: SceneChoice
   feed: boolean
   fish: Fish
+  koiFollow: boolean
 }) {
   const [rendered, setRendered] = useState<SceneChoice>(scene)
   const stillHostRef = useRef<HTMLDivElement>(null)
@@ -69,7 +70,7 @@ export function SceneStage({ hostRef, scene, feed, fish }: {
       {rendered === "wraith"
         ? <Realm />
         : rendered === "koi"
-          ? <Koi />
+          ? <Koi follow={koiFollow} />
           : rendered === "pond" ? <Pond feed={feed} fish={fish} /> : null}
       <div ref={stillHostRef} className="pointer-events-none absolute inset-0 -z-1" aria-hidden />
     </>

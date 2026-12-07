@@ -521,7 +521,7 @@ export default function App() {
           overview or a node's name. `scene-band` marks it for index.css, which
           lets this one element keep its transition during a palette blend. */}
       <div ref={headRef} className={cn("scene-band relative isolate", activeScene === "wraith" && "tall-scene")}>
-        <SceneStage hostRef={headRef} scene={activeScene} feed={config.pond_feed} fish={config.pond_fish} />
+        <SceneStage hostRef={headRef} scene={activeScene} feed={config.pond_feed} fish={config.pond_fish} koiFollow={settings.koi_follow} />
         <header className="relative z-20 mx-auto flex w-full max-w-[1320px] items-center gap-1 px-4 py-4 sm:px-6">
           {/* The site name is the way back to the list. The icon follows the
               scene unless the operator has uploaded a site icon in the panel. */}

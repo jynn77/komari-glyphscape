@@ -1,5 +1,6 @@
 // Koi and lily pads over an ascii-pond: koi swim in from the edges, loiter and leave
-// wakes in the water; the pond steers them away from the pointer. Pure math and typed arrays, no DOM. Inputs are CELL space
+// wakes in the water. By default the pond steers them away from the pointer; with
+// `followMouse` on they instead circle the cursor. Pure math and typed arrays, no DOM. Inputs are CELL space
 // (cols/rows); the koi raster is two pixel rows per cell (half-block), converted internally.
 import { Pond } from "./pond.ts";
 import type { Glyph, Scene } from "./field.ts";
@@ -176,6 +177,10 @@ export class KoiSim implements Scene {
   readonly PH: number;
   readonly scale: number;
   readonly px: Uint8Array;
+  // [patch] Host-configurable toggle (theme setting `koi_follow`). When true the
+  // koi circle the pointer instead of being startled away by Pond.steer. Read
+  // fresh each frame, so a live settings change takes effect without remount.
+  followMouse: boolean = false;
   private koi: KoiState[] = [];
 
   constructor(cols: number, rows: number, scale = 1) {
@@ -285,7 +290,27 @@ export class KoiSim implements Scene {
       }
       const target = leadFor(k, k.s);
       const head = k.spine[0];
-      if (this.pond.steer(target, head.x, head.y)) k.rest = 0; // startled by the pointer — dart, don't loiter
+      if (this.followMouse) {
+        // Chase mode: instead of fleeing, the koi orbit the pointer. `mouse` is
+        // in cell rows; the spine/raster is in half-row pixels (2 per row), so
+        // multiply y by 2. Each fish keeps its own phase and a small orbit radius
+        // so a group circles the cursor rather than piling onto one spot. The
+        // wander target is kept at a little weight so the approach stays fluid.
+        const m = this.pond.mouse;
+        if (m) {
+          k.rest = 0; // a koi chasing the cursor never loiters
+          const mx = m.x;
+          const my = m.y * 2;
+          const orbit = 5 + k.size * 4;
+          const a = k.s * 1.6 + k.ph;
+          const ringX = mx + Math.cos(a) * orbit;
+          const ringY = my + Math.sin(a) * orbit;
+          target.x = clamp(target.x * 0.1 + ringX * 0.9, margin, PW - margin);
+          target.y = clamp(target.y * 0.1 + ringY * 0.9, margin, PH - margin);
+        }
+      } else if (this.pond.steer(target, head.x, head.y)) {
+        k.rest = 0; // startled by the pointer — dart, don't loiter
+      }
       // separation: steer away from the nearest part of every other koi
       for (const o of this.koi) {
         if (o === k || o.spine.length === 0) continue;

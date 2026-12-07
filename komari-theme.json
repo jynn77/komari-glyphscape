@@ -5,7 +5,7 @@
     "zh-CN": "字符场景主题（Komari 移植版）：锦鲤/灵鲤/幽灵三场景、点阵地球仪、三网延迟与双币折算。",
     "en": "Glyphscape port for Komari: three ASCII scenes, dot-matrix globe, tri-carrier latency and dual-currency cost."
   },
-  "version": "1.0.9",
+  "version": "1.0.10",
   "author": "Ethan2258 (original), port by WorkBuddy",
   "url": "https://github.com/jynn77/komari-glyphscape",
   "preview": "preview.png",
@@ -101,6 +101,11 @@
         "key": "pond_fish", "type": "select", "default": "auto", "options": "auto,few,many",
         "name": { "zh-CN": "锦鲤数量", "en": "Koi count" },
         "help": "按窗口大小 / 少 / 多"
+      },
+      {
+        "key": "koi_follow", "type": "switch", "default": true,
+        "name": { "zh-CN": "灵鲤追逐鼠标", "en": "Koi follow pointer" },
+        "help": "开启后灵鲤会游向并绕着鼠标转动；关闭则延续默认行为，被鼠标靠近时受惊游开。仅对「灵鲤」场景生效"
       },
       {
         "key": "global_bg", "type": "switch", "default": false,

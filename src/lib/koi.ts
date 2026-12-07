@@ -50,7 +50,7 @@ export function preloadKoi() {
  * apart from the page (see preloadKoi): the fish can arrive a moment after
  * the figures.
  */
-export function startKoi(canvas: HTMLCanvasElement): () => void {
+export function startKoi(canvas: HTMLCanvasElement, followMouse = false): () => void {
   let stopped = false
   void loadEngine().then((mod) => {
     if (stopped) return
@@ -74,6 +74,8 @@ export function startKoi(canvas: HTMLCanvasElement): () => void {
       // Pointer splashes are listened for on the window (the canvas itself is
       // pointer-events:none); skip pointers over the page's clickable elements.
       ignore: 'a, button, input, textarea, select, label, [role="button"], [data-slot="card"], [data-pond-ignore], [data-sky-ignore]',
+      // Host toggle (`koi_follow`): fish circle the pointer instead of fleeing it.
+      followMouse,
     })
   })
   return () => {

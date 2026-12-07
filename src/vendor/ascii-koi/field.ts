@@ -1,6 +1,7 @@
 // Canvas renderer: draws a scene (the water, or water plus whatever swims in it) as
 // monospace glyphs on a canvas, sized to its box, driven by the pointer.
 import { DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
+import { AmbientField } from "./ambient.ts";
 
 // one glyph and its CSS color; scenes return shared instances, so a frame allocates nothing
 export type Glyph = { readonly ch: string; readonly color: string };
@@ -11,6 +12,9 @@ export interface Scene {
   readonly H: number;
   readonly field: Float32Array;
   mouse?: { x: number; y: number } | null;
+  // [patch] Scene implementations that can chase the pointer (KoiSim) expose
+  // this; the renderer forwards MountOptions.followMouse on every scene build.
+  followMouse?: boolean;
   splash(x: number, y: number, amp: number): void;
   step(deltaMs: number): void;
   // the glyph a cell shows above the water, or null for open water
@@ -45,6 +49,9 @@ export interface MountOptions {
   // [patch] Ambient surface tones: faint, slowly drifting `·˙~≈` on otherwise
   // calm water, as on the source site. 0 disables (default); >0 is the density.
   ambient?: number;
+  // [patch] Koi scene: when true the fish circle the pointer instead of being
+  // startled away. Host-configurable (theme setting `koi_follow`). Default false.
+  followMouse?: boolean;
 }
 
 export interface PondHandle {
@@ -64,22 +71,6 @@ export function setWaterGlyphs(): void {
 let AMBIENT: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[Math.max(1, b)] }));
 const STILL_MS = 6000; // a reduced-motion still shows the scene this far in (koi have swum in)
 
-// [patch] Deterministic, allocation-free ambient tone at a cell. Two crossed
-// traveling waves pick sparse clusters; the rest stays open water. `t` is ms.
-function ambientTone(x: number, y: number, t: number, density: number): number {
-  const p = t * 0.00045; // slow drift
-  // smooth field in [-1,1]; cells drift diagonally so clusters wander
-  const v = Math.sin(x * 0.55 + y * 0.31 + p * 2.1) * 0.55
-          + Math.sin(x * 0.19 - y * 0.47 - p * 1.3) * 0.35
-          + Math.sin((x + y) * 0.12 + p * 0.7) * 0.25;
-  // only the crests of the field carry a glyph; scale by density so the
-  // surface stays open water rather than a wall of characters
-  const cut = 0.62 - Math.min(0.42, density * 0.16);
-  if (v < cut) return 0;
-  const band = (v - cut) / (1 - cut);
-  return band > 0.6 ? 3 : band > 0.32 ? 2 : 1;
-}
-
 // Mount on a <canvas>, or on any element (a canvas is added that fills it). The grid follows
 // the box size; drawing pauses while the canvas is off-screen or the tab is hidden.
 export function mountPond(target: HTMLElement, options: MountOptions = {}): PondHandle {
@@ -90,7 +81,12 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
   // setWaterTheme() swaps with the palette; caching it here left a dark floor under
   // the light scene until the canvas was remounted (dark floor + pale fish = odd).
   const background = () => options.background ?? POND_BG_HEX;
-  const makeScene = options.scene ?? ((cols: number, rows: number) => new Pond(cols, rows));
+  const makeScene = (cols: number, rows: number): Scene => {
+    const build: (c: number, r: number) => Scene = options.scene ?? ((c: number, r: number) => new Pond(c, r));
+    const s = build(cols, rows);
+    if (options.followMouse !== undefined) s.followMouse = options.followMouse;
+    return s;
+  };
   const reduced = options.reducedMotion ?? window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   const ripples = options.ripples ?? false;
 
@@ -108,6 +104,10 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
   let scene: Scene = makeScene(1, 1);
   let cols = 0;
   let rows = 0;
+  // [patch] Ambient water surface. Density comes from `ambient` (0 disables).
+  let ambientField: AmbientField | null = null;
+  const ambient = options.ambient ?? 0;
+  const aspect = lineH / (fontSize * 0.6); // row height / typical cell width
 
   function resize() {
     const box = canvas.getBoundingClientRect();
@@ -126,15 +126,11 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
       cols = c;
       rows = r;
       scene = makeScene(cols, rows);
+      if (ambient > 0) ambientField = new AmbientField(cols, rows, reduced);
       if (reduced) for (let t = 0; t < STILL_MS; t += 33) scene.step(33);
     }
     draw();
   }
-
-  // [patch] Wall clock for the ambient drift; advanced in frame() so a still
-  // (reduced-motion) frame freezes at a pleasant, deterministic phase.
-  let sceneMs = 0;
-  const ambient = options.ambient ?? 0;
 
   function draw() {
     const bg = background();
@@ -160,8 +156,8 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
           if (b > 0) g = (v > 0 ? CREST : TROUGH)[b];
           // [patch] Calm water: a faint, drifting tone field so the surface reads
           // as water even between wakes (the source site's ambient characters).
-          else if (ambient > 0) {
-            const a = ambientTone(x, y, sceneMs, ambient);
+          else if (ambientField) {
+            const a = ambientField.tone(x, y);
             if (a === 0) continue;
             g = AMBIENT[a];
           } else continue;
@@ -242,7 +238,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     const elapsed = acc;
     acc = 0;
     scene.step(elapsed);
-    sceneMs += elapsed;
+    // [patch] Advance the ambient field on the same wall clock; it self-throttles
+    // to a slow scan, so this is cheap even at 30fps.
+    if (ambientField) ambientField.step(now, aspect);
     draw();
   }
   const io = new IntersectionObserver(([entry]) => {
