@@ -14,14 +14,24 @@ const BG_DARK = "#030c0d";
 const CREST_LIGHT = ["#e5e0d5", "#c4bbaa", "#a39983", "#80745f", "#5f5544"];
 const TROUGH_LIGHT = ["#e5e0d5", "#cbc2b2", "#aca18c", "#877b66", "#665b48"];
 const BG_LIGHT = "#e5e0d5";
+// Ambient surface glyphs — xiao.sh's calm-water tone field uses `x + ; :`, not
+// the ripple glyphs, on a muted ink-green/grey ramp (its Bc table). The calm
+// band still draws a character, so the surface reads as a dense `;;;;++++xxxx`
+// field rather than scattered cyan dots. This is what gives the source site its
+// quiet, inky water.
+export const AMBIENT_CP = [0x3b /* ; */, 0x2b /* + */, 0x78 /* x */, 0x3a /* : */];
+const AMBIENT_DARK = ["#1a2a20", "#2c4a38", "#43584a", "#5c6b5f"];
+const AMBIENT_LIGHT = ["#b7bdb1", "#99a695", "#7c8a7a", "#5e6b5d"];
 // ESM live bindings: importers read the current palette on each frame.
 export let WATER_CREST_HEX = CREST_DARK;
 export let WATER_TROUGH_HEX = TROUGH_DARK;
 export let POND_BG_HEX = BG_DARK;
+export let AMBIENT_HEX = AMBIENT_DARK;
 export function setWaterTheme(dark: boolean): void {
   WATER_CREST_HEX = dark ? CREST_DARK : CREST_LIGHT;
   WATER_TROUGH_HEX = dark ? TROUGH_DARK : TROUGH_LIGHT;
   POND_BG_HEX = dark ? BG_DARK : BG_LIGHT;
+  AMBIENT_HEX = dark ? AMBIENT_DARK : AMBIENT_LIGHT;
 }
 
 // cursor splash tuning: a pointer move and a pointer press

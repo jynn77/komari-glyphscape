@@ -1,6 +1,6 @@
 // Canvas renderer: draws a scene (the water, or water plus whatever swims in it) as
 // monospace glyphs on a canvas, sized to its box, driven by the pointer.
-import { DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
+import { AMBIENT_CP, AMBIENT_HEX, DOWN_AMP, MOVE_AMP, POND_BG_HEX, Pond, WATER_CP, WATER_CREST_HEX, WATER_TROUGH_HEX, waterBucket } from "./pond.ts";
 import { AmbientField } from "./ambient.ts";
 
 // one glyph and its CSS color; scenes return shared instances, so a frame allocates nothing
@@ -16,6 +16,8 @@ export interface Scene {
   // this; the renderer forwards MountOptions.followMouse on every scene build.
   followMouse?: boolean;
   splash(x: number, y: number, amp: number): void;
+  // [patch] Click-to-chase: a scene that chases (KoiSim) receives the click cell.
+  chaseTo?(x: number, y: number): void;
   step(deltaMs: number): void;
   // the glyph a cell shows above the water, or null for open water
   cell?(x: number, y: number): Glyph | null;
@@ -64,11 +66,13 @@ let TROUGH: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), co
 export function setWaterGlyphs(): void {
   CREST = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[b] }));
   TROUGH = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_TROUGH_HEX[b] }));
-  AMBIENT = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[Math.max(1, b)] }));
+  // [patch] Ambient uses xiao.sh's own `x + ; :` glyphs on a muted ink-green/grey
+  // ramp (Bc[3-band]), not the cyan ripple glyphs — that mismatch read as noise.
+  AMBIENT = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[AMBIENT_CP.length - 1 - i] }));
 }
-// [patch] Ambient surface glyphs: the faintest water tones, reused by the drift
-// field so calm water still shows scattered, slowly moving `·˙~≈` as on xiao.sh.
-let AMBIENT: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[Math.max(1, b)] }));
+// [patch] Ambient surface glyphs — xiao.sh's `x + ; :` on the ink-green/grey
+// ramp. Band 0 (calm) draws the darkest tone, so the whole field is populated.
+let AMBIENT: Glyph[] = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[AMBIENT_CP.length - 1 - i] }));
 const STILL_MS = 6000; // a reduced-motion still shows the scene this far in (koi have swum in)
 
 // Mount on a <canvas>, or on any element (a canvas is added that fills it). The grid follows
@@ -157,8 +161,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
           // [patch] Calm water: a faint, drifting tone field so the surface reads
           // as water even between wakes (the source site's ambient characters).
           else if (ambientField) {
+            // every band draws — band 0 is the muted `;` base, so calm water is
+            // a dense field of ink-green/grey characters, not scattered dots.
             const a = ambientField.tone(x, y);
-            if (a === 0) continue;
             g = AMBIENT[a];
           } else continue;
         }
@@ -208,6 +213,8 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     const c = cellOf(e);
     if (c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows) return;
     scene.splash(c.x, c.y, DOWN_AMP);
+    // [patch] A click gives the koi a fresh point to swim to.
+    scene.chaseTo?.(c.x, c.y);
   };
   const onLeave = () => {
     scene.mouse = null;

@@ -110,6 +110,7 @@ type KoiState = {
   ribbon: { x: number; y: number }[]; // tail streamer follow-chain, anchored at the fin tip
   rest: number; // ms of loitering left (0 = swimming): real koi hover in place sometimes
   nextRest: number; // ms until the next rest — staggered so the koi don't sync up
+  chasedToken: number; // [patch] last chase token this fish finished; -1 = none
 };
 
 // pixel-raster helpers over the koi half-block buffer (palette indices, 0 = transparent)
@@ -177,10 +178,15 @@ export class KoiSim implements Scene {
   readonly PH: number;
   readonly scale: number;
   readonly px: Uint8Array;
-  // [patch] Host-configurable toggle (theme setting `koi_follow`). When true the
-  // koi circle the pointer instead of being startled away by Pond.steer. Read
-  // fresh each frame, so a live settings change takes effect without remount.
+  // [patch] Host-configurable toggle (theme setting `koi_follow`). When true a
+  // click on the water sets a chase point that the koi swim to, then resume
+  // wandering; a new click replaces the point. Read fresh each frame.
   followMouse: boolean = false;
+  // [patch] Cursor-in-pond position in cell space; only used for wake splashes
+  // and (in follow mode) as a proximity check. The chase target is in pixel
+  // (half-row) space, matching the koi spine.
+  private chase: { x: number; y: number; token: number } | null = null;
+  private chaseToken = 0;
   private koi: KoiState[] = [];
 
   constructor(cols: number, rows: number, scale = 1) {
@@ -210,6 +216,13 @@ export class KoiSim implements Scene {
   splash(x: number, y: number, amp: number): void {
     this.pond.splash(x, y, amp);
   }
+  // [patch] Click-to-chase: hand the koi a new point to swim to (cell coords).
+  // A later click replaces it. Only meaningful while `followMouse` is on.
+  chaseTo(x: number, y: number): void {
+    if (!this.followMouse) return;
+    this.chaseToken += 1;
+    this.chase = { x: Math.max(0, Math.min(this.W - 1, x)), y: Math.max(0, Math.min(this.H - 1, y)) * 2, token: this.chaseToken };
+  }
 
   // the glyph a cell shows: koi shaded by coverage of its two half-block pixels
   cell(x: number, y: number): Glyph | null {
@@ -231,12 +244,12 @@ export class KoiSim implements Scene {
       };
     }
     if (this.koi.length === 0) {
-      const defs: Omit<KoiState, "s" | "spine" | "ribbon" | "rest" | "nextRest">[] = [
+      const defs: Omit<KoiState, "s" | "spine" | "ribbon" | "rest" | "nextRest" | "chasedToken">[] = [
         { spd: 0.018, size: 1.0, cx: PW * 0.42, cy: PH * 0.5, ax: PW * 0.3, ay: PH * 0.26, ph: 0, variety: KOI_VARIETIES[0] },
         { spd: 0.023, size: 0.8, cx: PW * 0.6, cy: PH * 0.42, ax: PW * 0.24, ay: PH * 0.22, ph: 2.1, variety: KOI_VARIETIES[1] },
       ];
       this.koi = defs.map((d) => {
-        const k: KoiState = { ...d, size: d.size * scale, s: d.ph, spine: [], ribbon: [], rest: 0, nextRest: 6000 + Math.random() * 14000 };
+        const k: KoiState = { ...d, size: d.size * scale, s: d.ph, spine: [], ribbon: [], rest: 0, nextRest: 6000 + Math.random() * 14000, chasedToken: -1 };
         // start just off a random edge, body trailing further off-screen → swims in
         const edge = Math.floor(Math.random() * 4);
         let hx = 0;
@@ -290,23 +303,27 @@ export class KoiSim implements Scene {
       }
       const target = leadFor(k, k.s);
       const head = k.spine[0];
-      if (this.followMouse) {
-        // Chase mode: instead of fleeing, the koi orbit the pointer. `mouse` is
-        // in cell rows; the spine/raster is in half-row pixels (2 per row), so
-        // multiply y by 2. Each fish keeps its own phase and a small orbit radius
-        // so a group circles the cursor rather than piling onto one spot. The
-        // wander target is kept at a little weight so the approach stays fluid.
-        const m = this.pond.mouse;
-        if (m) {
-          k.rest = 0; // a koi chasing the cursor never loiters
-          const mx = m.x;
-          const my = m.y * 2;
-          const orbit = 5 + k.size * 4;
+      if (this.followMouse && this.chase && k.chasedToken !== this.chase.token) {
+        // Click-to-chase: swim to the last click point. Each fish keeps a small
+        // personal offset/phase so the group fans out instead of stacking on one
+        // cell. On arrival it marks this token done and resumes its own wandering
+        // (the point stays for the others); a new click issues a new token and
+        // every fish chases again.
+        const c = this.chase;
+        const dist = Math.hypot(c.x - head.x, c.y - head.y);
+        if (dist < 12 + k.size * 4) {
+          k.chasedToken = c.token;
+          k.rest = 1400 + Math.random() * 1800;
+          k.cx = head.x;
+          k.cy = head.y;
+        } else {
+          k.rest = 0;
           const a = k.s * 1.6 + k.ph;
-          const ringX = mx + Math.cos(a) * orbit;
-          const ringY = my + Math.sin(a) * orbit;
-          target.x = clamp(target.x * 0.1 + ringX * 0.9, margin, PW - margin);
-          target.y = clamp(target.y * 0.1 + ringY * 0.9, margin, PH - margin);
+          const orbit = 3 + k.size * 3;
+          const ringX = c.x + Math.cos(a) * orbit;
+          const ringY = c.y + Math.sin(a) * orbit;
+          target.x = clamp(target.x * 0.08 + ringX * 0.92, margin, PW - margin);
+          target.y = clamp(target.y * 0.08 + ringY * 0.92, margin, PH - margin);
         }
       } else if (this.pond.steer(target, head.x, head.y)) {
         k.rest = 0; // startled by the pointer — dart, don't loiter
