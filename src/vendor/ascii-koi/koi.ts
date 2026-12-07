@@ -377,14 +377,14 @@ export class KoiSim implements Scene {
         b.y = a.y + Math.sin(ang) * COIL_SP;
       }
     }
-    // Koi wakes, on the water's own step clock. Upstream's amplitudes (0.18/0.12)
-    // decay below the 0.07 glyph threshold within one step, so with `ripples` on
-    // the surface still looked flat. The tail is the main wake source — raise it
-    // enough to leave a visible `·˙~≈` trail without flooding the whole pond.
+    // Koi wakes, on the water's own step clock. Back to upstream amplitudes
+    // (0.18/0.12): the boosted 0.55/0.85 read like a shark tearing through the
+    // water — huge splashes drowning the ambient field. The ambient tone field
+    // plus ripples keep the surface alive without the oversized wake.
     this.pond.step(deltaMs, () => {
       for (const k of this.koi) {
-        this.pond.disturb(k.spine[0].x, k.spine[0].y / 2, 0.55);
-        this.pond.disturb(k.spine[N_COILS - 1].x, k.spine[N_COILS - 1].y / 2, 0.85);
+        this.pond.disturb(k.spine[0].x, k.spine[0].y / 2, 0.18);
+        this.pond.disturb(k.spine[N_COILS - 1].x, k.spine[N_COILS - 1].y / 2, 0.12);
       }
     });
 

@@ -324,6 +324,13 @@
 :root.scene-fixed.dark .scene-still-realm {
   opacity: 0.6;
 }
+/* The koi paint their own ink-black water; in the dark, dimming the canvas only
+   lets the page background bleed through and muddies the glyphs into a smear.
+   Full strength, like the head-band mode. */
+:root.scene-fixed.dark .scene-band > .koi,
+:root.scene-fixed.dark .scene-still-koi {
+  opacity: 1;
+}
 /* With a full-page wallpaper the realm's head-only side vignette would end
    mid-scroll; the dim above already keeps its copy readable. */
 :root.scene-fixed .isolate:has(> .realm:not([hidden]))::after { display: none; }
