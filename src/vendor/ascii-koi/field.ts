@@ -39,6 +39,12 @@ export interface MountOptions {
   maxDpr?: number | (() => number);
   // [patch] CSS class put on the canvas, so the host page can style it like its other scenes.
   className?: string;
+  // [patch] CSS selector for clickable elements the pointer splashes ignore, so
+  // moving over cards/buttons doesn't splash behind them (matches the pond scene).
+  ignore?: string;
+  // [patch] Ambient surface tones: faint, slowly drifting `·˙~≈` on otherwise
+  // calm water, as on the source site. 0 disables (default); >0 is the density.
+  ambient?: number;
 }
 
 export interface PondHandle {
@@ -51,8 +57,28 @@ let TROUGH: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), co
 export function setWaterGlyphs(): void {
   CREST = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[b] }));
   TROUGH = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_TROUGH_HEX[b] }));
+  AMBIENT = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[Math.max(1, b)] }));
 }
+// [patch] Ambient surface glyphs: the faintest water tones, reused by the drift
+// field so calm water still shows scattered, slowly moving `·˙~≈` as on xiao.sh.
+let AMBIENT: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[Math.max(1, b)] }));
 const STILL_MS = 6000; // a reduced-motion still shows the scene this far in (koi have swum in)
+
+// [patch] Deterministic, allocation-free ambient tone at a cell. Two crossed
+// traveling waves pick sparse clusters; the rest stays open water. `t` is ms.
+function ambientTone(x: number, y: number, t: number, density: number): number {
+  const p = t * 0.00045; // slow drift
+  // smooth field in [-1,1]; cells drift diagonally so clusters wander
+  const v = Math.sin(x * 0.55 + y * 0.31 + p * 2.1) * 0.55
+          + Math.sin(x * 0.19 - y * 0.47 - p * 1.3) * 0.35
+          + Math.sin((x + y) * 0.12 + p * 0.7) * 0.25;
+  // only the crests of the field carry a glyph; scale by density so the
+  // surface stays open water rather than a wall of characters
+  const cut = 0.62 - Math.min(0.42, density * 0.16);
+  if (v < cut) return 0;
+  const band = (v - cut) / (1 - cut);
+  return band > 0.6 ? 3 : band > 0.32 ? 2 : 1;
+}
 
 // Mount on a <canvas>, or on any element (a canvas is added that fills it). The grid follows
 // the box size; drawing pauses while the canvas is off-screen or the tab is hidden.
@@ -105,6 +131,11 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     draw();
   }
 
+  // [patch] Wall clock for the ambient drift; advanced in frame() so a still
+  // (reduced-motion) frame freezes at a pleasant, deterministic phase.
+  let sceneMs = 0;
+  const ambient = options.ambient ?? 0;
+
   function draw() {
     const bg = background();
     if (bg === "transparent") ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -119,11 +150,21 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
       const py = (y + 0.5) * lineH;
       for (let x = 0; x < w; x += 1) {
         let g = scene.cell?.(x, y) ?? null;
-        if (!g && ripples) {
-          const v = field[y * W + x];
-          const b = waterBucket(v < 0 ? -v : v);
-          if (b === 0) continue;
-          g = (v > 0 ? CREST : TROUGH)[b];
+        if (!g) {
+          let b = 0;
+          let v = 0;
+          if (ripples) {
+            v = field[y * W + x];
+            b = waterBucket(v < 0 ? -v : v);
+          }
+          if (b > 0) g = (v > 0 ? CREST : TROUGH)[b];
+          // [patch] Calm water: a faint, drifting tone field so the surface reads
+          // as water even between wakes (the source site's ambient characters).
+          else if (ambient > 0) {
+            const a = ambientTone(x, y, sceneMs, ambient);
+            if (a === 0) continue;
+            g = AMBIENT[a];
+          } else continue;
         }
         if (!g) continue;
         ctx.fillStyle = g.color;
@@ -132,16 +173,34 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     }
   }
 
-  // pointer → ripples, gated on cell change so the splash rate stays sane
+  // [patch] pointer → ripples. The canvas carries `pointer-events:none` so it can
+  // sit behind the page's content, so listening on it directly never fires.
+  // Listen on the window instead (as the pond scene and the source site do), map
+  // client coords into the canvas via getBoundingClientRect, and ignore pointers
+  // over clickable elements so hovering a card doesn't splash behind it.
   let lastX = -1;
   let lastY = -1;
   let moveN = 0;
   const cellOf = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
-    return { x: Math.floor((e.clientX - r.left) / cellW), y: Math.floor((e.clientY - r.top) / lineH) };
+    return { x: Math.floor((e.clientX - r.left) / cellW), y: Math.floor((e.clientY - r.top) / lineH), rect: r };
+  };
+  const ignored = (e: PointerEvent) => {
+    if (!options.ignore) return false;
+    const el = e.target;
+    return el instanceof Element && !!el.closest(options.ignore);
   };
   const onMove = (e: PointerEvent) => {
     const c = cellOf(e);
+    // outside the canvas box → no interaction at all
+    if (c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows) {
+      scene.mouse = null;
+      return;
+    }
+    if (ignored(e)) {
+      scene.mouse = null;
+      return;
+    }
     scene.mouse = c;
     if (c.x === lastX && c.y === lastY) return;
     lastX = c.x;
@@ -149,7 +208,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     if (moveN++ % 2 === 0) scene.splash(c.x, c.y, MOVE_AMP);
   };
   const onDown = (e: PointerEvent) => {
+    if (ignored(e)) return;
     const c = cellOf(e);
+    if (c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows) return;
     scene.splash(c.x, c.y, DOWN_AMP);
   };
   const onLeave = () => {
@@ -157,9 +218,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
   };
   const interactive = !reduced && options.interactive !== false;
   if (interactive) {
-    target.addEventListener("pointermove", onMove);
-    target.addEventListener("pointerdown", onDown);
-    target.addEventListener("pointerleave", onLeave);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("blur", onLeave);
   }
 
   const ro = new ResizeObserver(resize);
@@ -181,6 +242,7 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
     const elapsed = acc;
     acc = 0;
     scene.step(elapsed);
+    sceneMs += elapsed;
     draw();
   }
   const io = new IntersectionObserver(([entry]) => {
@@ -197,9 +259,9 @@ export function mountPond(target: HTMLElement, options: MountOptions = {}): Pond
       ro.disconnect();
       io.disconnect();
       if (interactive) {
-        target.removeEventListener("pointermove", onMove);
-        target.removeEventListener("pointerdown", onDown);
-        target.removeEventListener("pointerleave", onLeave);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("blur", onLeave);
       }
       if (own) canvas.remove();
     },

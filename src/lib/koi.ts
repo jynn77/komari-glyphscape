@@ -68,6 +68,12 @@ export function startKoi(canvas: HTMLCanvasElement): () => void {
       // splashes draw `·˙~≈` ripples on open water. The theme's `.koi` CSS gives
       // it the same bottom fade as the other scenes.
       ripples: true,
+      // Calm water still carries a faint, slowly drifting tone field, as on
+      // xiao.sh, so the surface reads as water between the koi's wakes.
+      ambient: 1,
+      // Pointer splashes are listened for on the window (the canvas itself is
+      // pointer-events:none); skip pointers over the page's clickable elements.
+      ignore: 'a, button, input, textarea, select, label, [role="button"], [data-slot="card"], [data-pond-ignore], [data-sky-ignore]',
     })
   })
   return () => {
