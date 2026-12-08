@@ -1,8 +1,8 @@
 {
   "name": "Glyphscape 字景",
-  "short": "glyphscape",
+  "short": "glyphscape-koi",
   "description": "字符场景主题（Komari 移植版）：锦鲤 / 灵鲤 / 幽灵三套场景、点阵地球仪、三网延迟与双币折算。 / Glyphscape for Komari: three ASCII scenes, a dot-matrix globe, tri-carrier latency and dual-currency cost.",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-glyphscape",
   "preview": "preview.png",

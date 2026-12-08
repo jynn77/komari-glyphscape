@@ -5,7 +5,7 @@
 
 [Komari](https://github.com/komari-monitor/komari) 监控状态页主题：页首嵌一片可随时切换的字符场景（**锦鲤池塘** / **灵动锦鲤** / **幽灵鬼域**），随场景联动配色与图标，可设为全屏固定背景；配有可交互点阵地球仪、卡片三网延迟色块、双币种成本折算与详情页监控图表。
 
-> 本仓库是 [Ethan2258/monitor-theme-Glyphscape](https://github.com/Ethan2258/monitor-theme-Glyphscape)（原 Monitor 探针主题）向 Komari 的移植版。视觉与交互完整保留，数据层已改为对接 Komari 的 `/api/nodes` + WebSocket `/api/clients` + `/api/records/*`。主题标识 `glyphscape`。
+> 本仓库是 [Ethan2258/monitor-theme-Glyphscape](https://github.com/Ethan2258/monitor-theme-Glyphscape)（原 Monitor 探针主题）向 Komari 的移植版。视觉与交互完整保留，数据层已改为对接 Komari 的 `/api/nodes` + WebSocket `/api/clients` + `/api/records/*`。主题标识 `glyphscape-koi`。
 
 ![字景 · Glyphscape 主题封面](screenshots/cover.png)
 
@@ -53,16 +53,16 @@ https://github.com/jynn77/komari-glyphscape
 
 ### 手动上传
 
-在 Komari 后台 **主题管理** 上传安装包 `komari-glyphscape-theme.zip`，设为当前主题即可。安装包可从 [Releases](https://github.com/jynn77/komari-glyphscape/releases/latest) 下载，或自行构建：
+在 Komari 后台 **主题管理** 上传安装包 `komari-glyphscape-koi-theme.zip`，设为当前主题即可。安装包可从 [Releases](https://github.com/jynn77/komari-glyphscape/releases/latest) 下载，或自行构建：
 
 ```bash
 npm ci
-npm run pack:komari   # 构建并打包生成 komari-glyphscape-theme.zip
+npm run pack:komari   # 构建并打包生成 komari-glyphscape-koi-theme.zip
 ```
 
-> ⚠️ 请上传 `komari-glyphscape-theme.zip`，不要上传 `glyphscape-source.zip`（那是源码包，里面没有 `komari-theme.json`，会报「主题配置文件不存在」）。
+> ⚠️ 请上传 `komari-glyphscape-koi-theme.zip`，不要上传 `theme.tar.gz`（那是源码包，里面没有 `komari-theme.json`，会报「主题配置文件不存在」）。
 
-主题静态资源由 Komari 挂载在 `/themes/glyphscape/` 下，同时通过其 SPA 回退映射到站点根路径（`/assets/...`、`/flags/...`、`/boot.js`），因此主题内的绝对路径引用可正常工作。
+主题静态资源由 Komari 挂载在 `/themes/glyphscape-koi/` 下，同时通过其 SPA 回退映射到站点根路径（`/assets/...`、`/flags/...`、`/boot.js`），因此主题内的绝对路径引用可正常工作。
 
 ### 地区显示与 GeoIP
 
