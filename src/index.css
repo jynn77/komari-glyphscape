@@ -335,6 +335,16 @@
    mid-scroll; the dim above already keeps its copy readable. */
 :root.scene-fixed .isolate:has(> .realm:not([hidden]))::after { display: none; }
 
+/* The wallpaper lives in the head band, which is positioned; a fixed canvas
+   inside it would otherwise paint over the static page below -- every card sat
+   under a veil of water and its copy washed out. Lifting the page into the
+   positioned layer puts it back in front, so the wallpaper only shows around
+   the cards. */
+:root.scene-fixed .scene-band ~ main,
+:root.scene-fixed .scene-band ~ footer {
+  position: relative;
+}
+
 /* Over the light realm's grey sky, secondary text takes one step darker to stay legible. */
 :root:not(.dark) .isolate:has(> .realm) {
   --muted-foreground: #242a28;

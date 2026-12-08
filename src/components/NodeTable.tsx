@@ -13,8 +13,10 @@ import { cn } from "@/lib/utils"
 // node, then the live figures and the price. The narrowest widths still hold
 // each column's usual value, and together they fit a 1024px laptop without a
 // sideways scroll; wider screens simply give the node and figures more room.
-const COLUMNS_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(11rem,2.2fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(5.5rem,1.1fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
-const COLUMNS_NO_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(11rem,2.2fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
+// The name truncates on its own, so its column gives width back to latency,
+// whose three probes and carrier labels need it.
+const COLUMNS_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(9rem,1.6fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(7.5rem,1.7fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
+const COLUMNS_NO_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(9rem,1.6fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
 
 /** A percentage over a thin bar: red past nine tenths, like the cards' meters. */
 const Bar = memo(function Bar({ pct, foot }: { pct: number | null; foot?: string }) {

@@ -27,6 +27,12 @@
     } catch {}
   }
   if (q.has("theme")) localStorage.setItem("theme", q.get("theme"))
+  if (q.has("settings")) {
+    // The operator's settings for the Komari build, which carries them in
+    // /api/public -> theme_settings (dev-hub.js reads this key).
+    localStorage.setItem("demo:settings", q.get("settings"))
+    localStorage.removeItem("inkpond:config")
+  }
   if (q.has("config")) {
     localStorage.setItem("demo:config", q.get("config"))
     localStorage.removeItem("inkpond:config")

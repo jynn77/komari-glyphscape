@@ -184,7 +184,17 @@
     if (path === "/api/me") {
       return json({ authed: false, github: false, history_days: HISTORY_DAYS, public_page: true, site: url.origin, site_name: "主题预览" })
     }
-    if (path === "/api/nodes") return json(snapshot())
+    if (path === "/api/public") {
+      // Komari's public page: the theme's settings ride here, so a preview can
+      // be put in any state from the address (`?settings={...}`, dev-demo.js).
+      let theme_settings = {}
+      try {
+        theme_settings = JSON.parse(localStorage.getItem("demo:settings") || "{}")
+      } catch {}
+      return json({ status: "success", data: { theme_settings, site_name: "主题预览", site: url.origin } })
+    }
+    // Komari wraps its payloads in { status, message, data } (lib/api.ts peels it).
+    if (path === "/api/nodes") return json({ status: "success", data: snapshot().nodes })
     if (path === "/api/ws") return text(426, "需要 WebSocket")
     const m = /^\/api\/nodes\/(\d+)\/metrics$/.exec(path)
     const target = m && NODES.find((n) => n.id === +m[1])
