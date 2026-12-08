@@ -5,8 +5,8 @@
     "zh-CN": "字符场景主题（Komari 移植版）：锦鲤/灵鲤/幽灵三场景、点阵地球仪、三网延迟与双币折算。",
     "en": "Glyphscape port for Komari: three ASCII scenes, dot-matrix globe, tri-carrier latency and dual-currency cost."
   },
-  "version": "1.1.1",
-  "author": "Ethan2258 (original), port by WorkBuddy",
+  "version": "1.1.2",
+  "author": "jynn77",
   "url": "https://github.com/jynn77/komari-glyphscape",
   "preview": "preview.png",
   "configuration": {
@@ -88,9 +88,9 @@
         "help": "页首的字符场景。访客也可以在页头自己切换或收起"
       },
       {
-        "key": "scene", "type": "select", "default": "pond", "options": "pond,koi,wraith",
+        "key": "scene", "type": "select", "default": "koi", "options": "koi,pond,wraith",
         "name": { "zh-CN": "默认场景", "en": "Default scene" },
-        "help": "锦鲤池塘配暖纸暖墨；灵鲤是会摆动、休息、留下水波的灵动锦鲤；幽灵鬼域配灰绿阴天与长夜"
+        "help": "灵鲤是会摆动、休息、留下水波、点击追逐的灵动锦鲤（默认）；锦鲤池塘配暖纸暖墨；幽灵鬼域配灰绿阴天与长夜"
       },
       {
         "key": "pond_feed", "type": "switch", "default": true,
