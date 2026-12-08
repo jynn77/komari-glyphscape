@@ -102,9 +102,9 @@ export function Toolbar({ query, sort, view, ping = true, onQuery, onSort, onVie
         <span>{current}</span>
         <SortIcon className="size-3.5 text-muted-foreground" />
       </ChoiceMenu>
-      {/* Cards or a table. The table needs a laptop's width to be worth it, so a
-          phone is not offered it. */}
-      <div role="group" aria-label="显示方式" className="hidden h-[34px] items-center gap-0.5 rounded-lg bg-secondary/70 p-0.5 xl:flex">
+      {/* Cards or a table. The compact table needs a laptop's width to be worth
+          it, so a phone is not offered it. */}
+      <div role="group" aria-label="显示方式" className="hidden h-[34px] items-center gap-0.5 rounded-lg bg-secondary/70 p-0.5 lg:flex">
         {([["cards", "卡片", GridIcon], ["table", "列表", RowsIcon]] as const).map(([value, label, Icon]) => (
           <button
             key={value}

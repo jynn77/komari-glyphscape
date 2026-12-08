@@ -137,7 +137,7 @@ export const Country = memo(
  * shows on hover. Mixed toward white on the dark theme, where AlmaLinux's black
  * and CentOS's navy would otherwise vanish.
  */
-const OsIcon = memo(function OsIcon({ os }: { os: string }) {
+export const OsIcon = memo(function OsIcon({ os, className }: { os: string; className?: string }) {
   const name = os.toLowerCase()
   const icon = DISTROS.find(([key]) => name.includes(key))?.[1] ?? siLinux
   return (
@@ -145,7 +145,7 @@ const OsIcon = memo(function OsIcon({ os }: { os: string }) {
       viewBox="0 0 24 24"
       role="img"
       style={{ "--brand": `#${icon.hex}` } as CSSProperties}
-      className="size-3 shrink-0 fill-(--brand) dark:fill-[color-mix(in_oklab,var(--brand)_60%,white)]"
+      className={cn("size-3 shrink-0 fill-(--brand) dark:fill-[color-mix(in_oklab,var(--brand)_60%,white)]", className)}
     >
       <title>{osName(os)}</title>
       <path d={icon.path} />

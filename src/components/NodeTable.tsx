@@ -1,21 +1,20 @@
 import { memo } from "react"
 
 import { PingCell, type OpenNode } from "@/components/CardPing"
-import { Country, daysLeft, deployed, monthUsage } from "@/components/NodeCard"
+import { Country, OsIcon, daysLeft, deployed, monthUsage } from "@/components/NodeCard"
 import { Card } from "@/components/ui/card"
 import type { Node } from "@/lib/api"
 import { convert, remaining, type Rates } from "@/lib/cost"
-import { bytes, cycle, FOREVER, money, pct as formatPct, percent, rate, sinceSeen, uptime } from "@/lib/format"
+import { bytes, cycle, FOREVER, money, osName, pct as formatPct, percent, rate, sinceSeen, uptime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-// One grid for the heading and every row, so the columns line up. Each
-// column at its narrowest still holds its longest usual figure (the load
-// average, "超时 · 67 · 134 ms", "剩余 ¥788.82 · 1000 天到期"), and all of them
-// together, with the gaps and padding, come to 75rem: the 1215px a 1280 window
-// leaves the table, so it is whole wherever it is offered, with no sideways
-// scroll cutting off the price column.
-const COLUMNS_PING = "grid grid-cols-[minmax(10rem,2.2fr)_minmax(5.5rem,1fr)_minmax(6rem,1fr)_repeat(2,minmax(5.5rem,1fr))_minmax(6.5rem,1.15fr)_minmax(8rem,1.15fr)_minmax(7.5rem,1.15fr)_minmax(10rem,1.5fr)] items-center gap-x-4"
-const COLUMNS_NO_PING = "grid grid-cols-[minmax(12rem,2.4fr)_minmax(5.5rem,1fr)_minmax(6rem,1fr)_repeat(2,minmax(5.5rem,1fr))_minmax(6.5rem,1.15fr)_minmax(7.5rem,1.15fr)_minmax(10rem,1.5fr)] items-center gap-x-4"
+// One compact grid for the heading and every row, so the columns line up. The
+// order follows the dense server tables operators already know: state, system,
+// node, then the live figures and the price. The narrowest widths still hold
+// each column's usual value, and together they fit a 1024px laptop without a
+// sideways scroll; wider screens simply give the node and figures more room.
+const COLUMNS_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(11rem,2.2fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(5.5rem,1.1fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
+const COLUMNS_NO_PING = "grid grid-cols-[minmax(4.75rem,.75fr)_1.75rem_minmax(11rem,2.2fr)_repeat(3,minmax(4rem,.85fr))_minmax(5rem,1fr)_minmax(4.5rem,.9fr)_minmax(5.5rem,1fr)] items-center gap-x-2.5"
 
 /** A percentage over a thin bar: red past nine tenths, like the cards' meters. */
 const Bar = memo(function Bar({ pct, foot }: { pct: number | null; foot?: string }) {
@@ -33,11 +32,10 @@ const Bar = memo(function Bar({ pct, foot }: { pct: number | null; foot?: string
 })
 
 /**
- * The nodes as a table, one row each: for a long list, where cards make the
- * eye travel. Every column is a figure the cards carry, in the same order --
- * who and where, state, CPU, memory, disk, live speed, this period's traffic,
- * and what it costs -- so the two views read alike. Below a laptop's width the
- * table scrolls sideways rather than squeezing its columns.
+ * The nodes as one row each, for a long list where cards make the eye travel.
+ * Every column is a figure the cards carry -- state and uptime, the system's
+ * logo, who and where, CPU, memory, disk, traffic, live speed, latency and what
+ * it costs -- so the two views read alike, only denser.
  */
 export function NodeTable({ nodes, price, ping = true, rates, primary, onOpen }: {
   nodes: Node[]
@@ -50,16 +48,17 @@ export function NodeTable({ nodes, price, ping = true, rates, primary, onOpen }:
   const columns = ping ? COLUMNS_PING : COLUMNS_NO_PING
   return (
     <Card className="flex-col overflow-x-auto bg-card">
-      <div className={ping ? "min-w-[75rem]" : "min-w-[66rem]"}>
-        <div className={cn(columns, "border-b px-5 py-2.5 text-xs text-muted-foreground")}>
-          <span>节点</span>
+      <div className={ping ? "min-w-[58rem]" : "min-w-[52rem]"}>
+        <div className={cn(columns, "border-b px-4 py-2.5 text-xs text-muted-foreground")}>
           <span>状态</span>
+          <span className="text-center">系统</span>
+          <span>节点</span>
           <span>CPU</span>
           <span>内存</span>
           <span>硬盘</span>
-          <span>网速</span>
+          <span>流量</span>
+          <span>速率</span>
           {ping && <span>延迟</span>}
-          <span>本期流量</span>
           <span>{price ? "价格 · 剩余" : "到期"}</span>
         </div>
         {nodes.map((n) => (
@@ -105,37 +104,35 @@ const Row = memo(function Row({ n, price, ping, rates, primary, onOpen }: {
       // was too faint to follow from row to row.
       className={cn(
         columns,
-        "cursor-pointer border-b px-5 py-3 transition-colors last:border-b-0 hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
+        "cursor-pointer border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
         "[content-visibility:auto] [contain-intrinsic-block-size:auto_70px]",
         !n.online && "text-muted-foreground",
       )}
     >
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <Country node={n} />
-          <span className="truncate text-sm font-medium" data-tip={n.name} data-tip-overflow="">{n.name}</span>
-        </div>
-        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-          {n.public_remark || [n.virt !== "none" && n.virt, n.arch, n.cpu_cores ? `${n.cpu_cores} 核` : ""].filter(Boolean).join(" · ") || "等待首次上报"}
-        </div>
-      </div>
       <div className="tnum min-w-0 text-xs">
         <div className="flex items-center gap-1.5">
           <span className={cn("size-1.5 shrink-0 rounded-full", n.online ? "bg-online" : deployed(n) ? "bg-offline" : "bg-muted-foreground/40")} />
           {n.online ? "在线" : deployed(n) ? "离线" : "未接入"}
         </div>
         <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-          {n.online ? (m ? uptime(m.uptime) : "") : deployed(n) && sinceSeen(n) >= 60 ? uptime(sinceSeen(n)) : ""}
+          {n.online ? (m ? uptime(m.uptime) : "等待上报") : deployed(n) && sinceSeen(n) >= 60 ? `离线 ${uptime(sinceSeen(n))}` : ""}
+        </div>
+      </div>
+      <div className="flex items-center justify-center" data-tip={n.os ? osName(n.os) : "系统未知"}>
+        {n.os ? <OsIcon os={n.os} className="size-4" /> : <span className="text-xs text-muted-foreground">—</span>}
+      </div>
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
+          <Country node={n} />
+          <span className="truncate text-sm font-medium" data-tip={n.name} data-tip-overflow="">{n.name}</span>
+        </div>
+        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          {n.public_remark || [n.group, n.virt !== "none" && n.virt, n.arch, n.cpu_cores ? `${n.cpu_cores} 核` : ""].filter(Boolean).join(" · ") || "等待首次上报"}
         </div>
       </div>
       <Bar pct={m ? m.cpu : null} foot={m ? m.load.map((x) => x.toFixed(2)).join(" ") : undefined} />
       <Bar pct={m ? percent(m.mem_used, m.mem_total) : null} foot={m ? bytes(m.mem_total) : undefined} />
       <Bar pct={m ? percent(m.disk_used, m.disk_total) : null} foot={m ? bytes(m.disk_total) : undefined} />
-      <div className="tnum min-w-0 text-xs">
-        <div className="truncate"><span className="text-rx">↓</span> {m ? rate(m.net_rx) : "—"}</div>
-        <div className="mt-0.5 truncate"><span className="text-tx">↑</span> {m ? rate(m.net_tx) : "—"}</div>
-      </div>
-      {ping && <PingCell id={n.id} onOpen={onOpen} />}
       <div className="min-w-0">
         {n.traffic_limit > 0 ? (
           <Bar pct={percent(used, n.traffic_limit)} foot={`${bytes(used)} / ${bytes(n.traffic_limit)}`} />
@@ -145,6 +142,11 @@ const Row = memo(function Row({ n, price, ping, rates, primary, onOpen }: {
           </div>
         )}
       </div>
+      <div className="tnum min-w-0 text-xs">
+        <div className="truncate"><span className="text-rx">↓</span> {m ? rate(m.net_rx) : "—"}</div>
+        <div className="mt-0.5 truncate"><span className="text-tx">↑</span> {m ? rate(m.net_tx) : "—"}</div>
+      </div>
+      {ping && <PingCell id={n.id} onOpen={onOpen} />}
       <div className="tnum min-w-0 text-xs">
         {price && (
           <div className="truncate" data-tip={billed ? `账单 ${money(n.price, code)}` : undefined}>
