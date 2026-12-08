@@ -9,10 +9,10 @@ export const WATER_CP = [0x20, 0xb7 /*·*/, 0x2d9 /*˙*/, 0x7e /*~*/, 0x2248 /*�
 const CREST_DARK = ["#0e2329", "#2f6b7a", "#52a0b6", "#86d6ec", "#cdf2ff"];
 const TROUGH_DARK = ["#0e2329", "#1d3c55", "#274f72", "#2c5f8c", "#356fa6"];
 const BG_DARK = "#030c0d";
-// [patch] Bucket 1 was only ~10/255 from the paper floor, so faint ripples were
-// invisible in light mode. Deepen the low buckets for legible `·˙~≈` on paper.
-const CREST_LIGHT = ["#e5e0d5", "#c4bbaa", "#a39983", "#80745f", "#5f5544"];
-const TROUGH_LIGHT = ["#e5e0d5", "#cbc2b2", "#aca18c", "#877b66", "#665b48"];
+// [patch] Light mode uses the same cyan/blue wave colors as dark mode; only
+// the pond floor and ambient ink glyphs switch to the warm-paper palette.
+const CREST_LIGHT = CREST_DARK;
+const TROUGH_LIGHT = TROUGH_DARK;
 const BG_LIGHT = "#e5e0d5";
 // Ambient surface glyphs — xiao.sh's calm-water tone field uses `x + ; :`, not
 // the ripple glyphs, on a muted ink-green/grey ramp (its Bc table). The calm

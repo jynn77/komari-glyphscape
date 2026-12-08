@@ -10,7 +10,6 @@ export const C_WHITE = 1; // body base
 export const C_FIN = 2;
 export const C_ORANGE = 3;
 export const C_RED = 4;
-export const C_EYE = 5;
 export const C_SUMI = 6; // Sanke's small black markings — dark slate
 export const C_PAD = 7;
 export const C_PETAL = 8;
@@ -35,7 +34,7 @@ const PAL_LIGHT = [
   "#d9ded8", // fin — soft gray for subtle shading
   "#c8623f", // vermilion
   "#9e3d24",
-  "#1c1a17", // eye — dark for contrast on the white body
+  "#1c1a17", // unused palette slot
   "#1c1a17",
   "#5f8a52",
   "#d98aa8",
@@ -45,7 +44,6 @@ export let PAL_HEX = PAL_DARK;
 // koi rendered as ascii glyphs (not solid blocks), shaded by body coverage
 export const CP_FULL = 0x23; // '#' both pixels covered
 export const CP_HALF = 0x2a; // '*'
-export const CP_EYE = 0x2022; // '•'
 const N_COILS = 12;
 const COIL_SP = 3.0; // px between body coils (shorter body = less snake-like)
 const MAX_BEND = 0.22; // max bend per joint (rad) — keeps the body fish-stiff, not snake-curly
@@ -152,22 +150,14 @@ function triPx(
       if (w1 >= 0 && w2 >= 0 && w1 + w2 <= 1) buf[yy * pw + xx] = col;
     }
 }
-function setPx(buf: Uint8Array, pw: number, ph: number, x: number, y: number, col: number): void {
-  const xi = Math.round(x);
-  const yi = Math.round(y);
-  if (xi >= 0 && yi >= 0 && xi < pw && yi < ph) buf[yi * pw + xi] = col;
-}
-
 const glyphs = (cp: number): Glyph[] => PAL_HEX.map((color) => ({ ch: String.fromCharCode(cp), color }));
 let FULL_GLYPH = glyphs(CP_FULL);
 let HALF_GLYPH = glyphs(CP_HALF);
-let EYE_GLYPH: Glyph = { ch: String.fromCharCode(CP_EYE), color: PAL_HEX[C_EYE] };
 // [patch] Rebuild the shared glyphs when the host switches its palette.
 export function setKoiTheme(dark: boolean): void {
   PAL_HEX = dark ? PAL_DARK : PAL_LIGHT;
   FULL_GLYPH = glyphs(CP_FULL);
   HALF_GLYPH = glyphs(CP_HALF);
-  EYE_GLYPH = { ch: String.fromCharCode(CP_EYE), color: PAL_HEX[C_EYE] };
 }
 
 // Koi pond scene: a Pond plus the koi and lily pads drawn over it. step() outputs `px`
@@ -230,7 +220,7 @@ export class KoiSim implements Scene {
     const bot = this.px[(2 * y + 1) * this.PW + x];
     if (!top && !bot) return null;
     const idx = top || bot;
-    return idx === C_EYE ? EYE_GLYPH : (top && bot ? FULL_GLYPH : HALF_GLYPH)[idx];
+    return (top && bot ? FULL_GLYPH : HALF_GLYPH)[idx];
   }
 
   step(deltaMs: number): void {
@@ -394,7 +384,6 @@ export class KoiSim implements Scene {
     const disk = (cx2: number, cy2: number, r: number, col: number) => diskPx(buf, PW, PH, cx2, cy2, r, col);
     const triFill = (ax2: number, ay2: number, bx2: number, by2: number, cx3: number, cy3: number, col: number) =>
       triPx(buf, PW, PH, ax2, ay2, bx2, by2, cx3, cy3, col);
-    const setpx = (x: number, y: number, col: number) => setPx(buf, PW, PH, x, y, col);
 
     for (const k of this.koi) {
       const spine = k.spine;
@@ -494,15 +483,6 @@ export class KoiSim implements Scene {
         triFill(rfx, rfy, rbx, rby, tipx, tipy, v.fin);
       }
 
-      // eyes near the head
-      const h0 = spine[0];
-      const h1 = spine[1];
-      const hl = Math.hypot(h0.x - h1.x, h0.y - h1.y) || 1;
-      const epx = -(h0.y - h1.y) / hl;
-      const epy = (h0.x - h1.x) / hl;
-      const eo = 1.7 * size;
-      setpx(h0.x + epx * eo, h0.y + epy * eo, C_EYE);
-      setpx(h0.x - epx * eo, h0.y - epy * eo, C_EYE);
     }
 
     // lily pads: drawn AFTER koi (so koi swim under them), gently bobbing, with a flower
