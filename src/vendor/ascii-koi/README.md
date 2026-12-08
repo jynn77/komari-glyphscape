@@ -26,7 +26,7 @@ otherwise upstream as of 2026-11.
 
 1. **Dual palettes.** `setWaterTheme(dark)` (pond.ts) and `setKoiTheme(dark)`
    (koi.ts) switch between the original ink-green night pond and a warm-paper
-   ink-and-vermilion palette that matches this theme's light mode. `setWaterGlyphs()`
+   white-and-vermilion palette that matches this theme's light mode. `setWaterGlyphs()`
    (field.ts) rebuilds the wave glyphs after a water palette switch. Glyph arrays
    are shared per frame, so switching happens once, not per cell.
 2. **fps cap** (`MountOptions.fps`): thin to a target rate while feeding the real

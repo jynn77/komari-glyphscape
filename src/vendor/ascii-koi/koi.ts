@@ -16,7 +16,7 @@ export const C_PAD = 7;
 export const C_PETAL = 8;
 export const C_FLOWER = 9;
 // [patch] Two palettes: dark keeps the original pale koi on ink water; light
-// inverts to an ink-and-vermilion koi so it stays legible on warm paper.
+// uses a white body with vermilion markings so it stays legible on warm paper.
 const PAL_DARK = [
   "#000000", // index 0 = transparent, never drawn
   "#eef2f5",
@@ -31,11 +31,11 @@ const PAL_DARK = [
 ];
 const PAL_LIGHT = [
   "#000000",
-  "#33312d", // body base — ink, so the fish reads on paper
-  "#6b665c",
+  "#ffffff", // body base — white in light mode
+  "#d9ded8", // fin — soft gray for subtle shading
   "#c8623f", // vermilion
   "#9e3d24",
-  "#f5f4f1", // eye — light, on the dark body
+  "#1c1a17", // eye — dark for contrast on the white body
   "#1c1a17",
   "#5f8a52",
   "#d98aa8",
