@@ -15,13 +15,17 @@ const CREST_LIGHT = CREST_DARK;
 const TROUGH_LIGHT = TROUGH_DARK;
 const BG_LIGHT = "#e5e0d5";
 // Ambient surface glyphs — xiao.sh's calm-water tone field uses `x + ; :`, not
-// the ripple glyphs, on a muted ink-green/grey ramp (its Bc table). The calm
-// band still draws a character, so the surface reads as a dense `;;;;++++xxxx`
-// field rather than scattered cyan dots. This is what gives the source site its
-// quiet, inky water.
-export const AMBIENT_CP = [0x3b /* ; */, 0x2b /* + */, 0x78 /* x */, 0x3a /* : */];
-const AMBIENT_DARK = ["#1a2a20", "#2c4a38", "#43584a", "#5c6b5f"];
-const AMBIENT_LIGHT = ["#b7bdb1", "#99a695", "#7c8a7a", "#5e6b5d"];
+// the ripple glyphs. Both arrays are indexed by tone band (0 = strongest), and
+// in the source site band 0 is `x`. The ramp is neutral grey, *not* ink-green:
+// xiao.sh's own table is `["#181818","#242424","#343434","#4c4c4c"]` registered
+// darkest-last, so `x` carries #4c4c4c and `:` the faint #181818. Tinting it
+// green (or flipping the order so `;` is brightest) is what made this theme's
+// water read as teal lawn instead of the source site's quiet grey water.
+export const AMBIENT_CP = [0x78 /* x */, 0x2b /* + */, 0x3b /* ; */, 0x3a /* : */];
+const AMBIENT_DARK = ["#4c4c4c", "#343434", "#242424", "#181818"];
+// On paper the same rule reads inverted: band 0 has to be the most present, so
+// the ramp runs dark → faint instead of faint → bright.
+const AMBIENT_LIGHT = ["#5e6b5d", "#7c8a7a", "#99a695", "#b7bdb1"];
 // ESM live bindings: importers read the current palette on each frame.
 export let WATER_CREST_HEX = CREST_DARK;
 export let WATER_TROUGH_HEX = TROUGH_DARK;

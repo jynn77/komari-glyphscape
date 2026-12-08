@@ -66,13 +66,14 @@ let TROUGH: Glyph[] = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), co
 export function setWaterGlyphs(): void {
   CREST = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_CREST_HEX[b] }));
   TROUGH = WATER_CP.map((cp, b) => ({ ch: String.fromCharCode(cp), color: WATER_TROUGH_HEX[b] }));
-  // [patch] Ambient uses xiao.sh's own `x + ; :` glyphs on a muted ink-green/grey
-  // ramp (Bc[3-band]), not the cyan ripple glyphs — that mismatch read as noise.
-  AMBIENT = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[AMBIENT_CP.length - 1 - i] }));
+  // [patch] Ambient uses xiao.sh's own `x + ; :` glyphs on its neutral grey
+  // ramp, band for band (`x` #4c4c4c down to `:` #181818) — every band draws,
+  // so calm water is a dense field rather than scattered dots.
+  AMBIENT = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[i] }));
 }
-// [patch] Ambient surface glyphs — xiao.sh's `x + ; :` on the ink-green/grey
-// ramp. Band 0 (calm) draws the darkest tone, so the whole field is populated.
-let AMBIENT: Glyph[] = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[AMBIENT_CP.length - 1 - i] }));
+// [patch] Ambient surface glyphs — xiao.sh's `x + ; :` on the neutral grey
+// ramp. Band 0 (calm) draws the strongest tone, so the whole field is populated.
+let AMBIENT: Glyph[] = AMBIENT_CP.map((cp, i) => ({ ch: String.fromCharCode(cp), color: AMBIENT_HEX[i] }));
 const STILL_MS = 6000; // a reduced-motion still shows the scene this far in (koi have swum in)
 
 // Mount on a <canvas>, or on any element (a canvas is added that fills it). The grid follows
