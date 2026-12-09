@@ -8,9 +8,10 @@ import { startKoi } from "@/lib/koi"
  * visitor moves between the list and a node. Purely decoration: hidden from
  * assistive technology, and it takes no pointer events itself.
  */
-export function Koi({ hidden = false, follow = false }: { hidden?: boolean; follow?: boolean }) {
+export function Koi({ hidden = false, follow = false, hideKoi = false }: { hidden?: boolean; follow?: boolean; hideKoi?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  // Restart when the host toggle changes so the chase behaviour takes effect live.
-  useEffect(() => startKoi(canvas.current!, follow), [follow])
+  // Restart when the host toggle changes so the chase behaviour (and the
+  // narrow-screen fishless water) takes effect live.
+  useEffect(() => startKoi(canvas.current!, follow, hideKoi), [follow, hideKoi])
   return <canvas ref={canvas} className="koi" aria-hidden hidden={hidden} />
 }

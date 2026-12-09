@@ -309,6 +309,17 @@ export default function App() {
   const [meError, setMeError] = useState("")
   const [config, setConfig] = useState<Config | null>(cachedConfig)
   const settings = config ?? DEFAULTS
+  // The narrow-screen background rule (theme setting `mobile_bg`), tracked live
+  // so rotating a phone or resizing a window re-scenes the page without reload.
+  const [compact, setCompact] = useState(() => matchMedia("(max-width: 768px)").matches)
+  useEffect(() => {
+    const mq = matchMedia("(max-width: 768px)")
+    const onChange = (e: MediaQueryListEvent) => setCompact(e.matches)
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+  const compactNoKoi = compact && settings.mobile_bg !== "full"
+  const compactOff = compact && settings.mobile_bg === "none"
   // The latency block's settings, for the cards and the node page (CardPing.tsx).
   const ping = useMemo(
     () => ({ show: settings.show_ping, probes: settings.ping_probes, hours: Number(settings.ping_hours) || 1 }),
@@ -343,7 +354,12 @@ export default function App() {
     setShown(true)
     setPickedScene(choice)
   }
-  const activeScene: SceneChoice = config?.pond === false || !shown ? "off" : scene
+  const activeScene: SceneChoice = config?.pond === false || !shown || compactOff ? "off" : scene
+  // `no_koi` keeps the water live but drops the fish. The pond scene's surface
+  // is made of the koi's own wakes, so on narrow screens it becomes the koi
+  // engine's fishless water instead; the wraith realm has neither koi nor
+  // water and stays as it is. Desktops always see the chosen scene.
+  const stageScene: SceneChoice = compactNoKoi && activeScene === "pond" ? "koi" : activeScene
   // The graveyard needs more room under the head of the page than the water
   // does (`tall-scene`). Changing scene, the list and footer would jump by the
   // difference; instead they are drawn at their old place and slide to the new
@@ -521,7 +537,7 @@ export default function App() {
           overview or a node's name. `scene-band` marks it for index.css, which
           lets this one element keep its transition during a palette blend. */}
       <div ref={headRef} className={cn("scene-band relative isolate", activeScene === "wraith" && "tall-scene")}>
-        <SceneStage hostRef={headRef} scene={activeScene} feed={config.pond_feed} fish={config.pond_fish} koiFollow={settings.koi_follow} />
+        <SceneStage hostRef={headRef} scene={stageScene} feed={settings.pond_feed} fish={settings.pond_fish} koiFollow={settings.koi_follow} hideKoi={compactNoKoi} />
         <header className="relative z-20 mx-auto flex w-full max-w-[1320px] items-center gap-1 px-4 py-4 sm:px-6">
           {/* The site name is the way back to the list. The icon follows the
               scene unless the operator has uploaded a site icon in the panel. */}

@@ -50,7 +50,7 @@ export function preloadKoi() {
  * apart from the page (see preloadKoi): the fish can arrive a moment after
  * the figures.
  */
-export function startKoi(canvas: HTMLCanvasElement, followMouse = false): () => void {
+export function startKoi(canvas: HTMLCanvasElement, followMouse = false, hideKoi = false): () => void {
   let stopped = false
   void loadEngine().then((mod) => {
     if (stopped) return
@@ -60,7 +60,12 @@ export function startKoi(canvas: HTMLCanvasElement, followMouse = false): () => 
     mod.setWaterGlyphs()
     handle = mod.mountPond(canvas, {
       // A narrow grid (under 64 columns) gets half-size koi, as upstream.
-      scene: (cols, rows) => new mod.KoiSim(cols, rows, cols < 64 ? 0.5 : 1),
+      // A plain Pond has no `cell()` layer: the renderer paints only the
+      // drifting surface glyphs. Narrow-screen `no_koi` keeps that water live
+      // while dropping the swimmers (and their simulation cost).
+      scene: hideKoi
+        ? (cols, rows) => new mod.Pond(cols, rows)
+        : (cols, rows) => new mod.KoiSim(cols, rows, cols < 64 ? 0.5 : 1),
       className: "koi",
       fps: SCENE_FPS,
       maxDpr: sceneDpr,

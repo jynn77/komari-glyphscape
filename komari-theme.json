@@ -2,7 +2,7 @@
   "name": "Glyphscape 字景",
   "short": "glyphscape-koi",
   "description": "字符场景主题（Komari 移植版）：锦鲤 / 灵鲤 / 幽灵三套场景、点阵地球仪、三网延迟与双币折算。 / Glyphscape for Komari: three ASCII scenes, a dot-matrix globe, tri-carrier latency and dual-currency cost.",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "author": "jynn77",
   "url": "https://github.com/jynn77/komari-glyphscape",
   "preview": "preview.png",
@@ -83,6 +83,11 @@
         "key": "pond", "type": "switch", "default": true,
         "name": { "zh-CN": "显示背景场景", "en": "Show background scene" },
         "help": "页首的字符场景。访客也可以在页头自己切换或收起"
+      },
+      {
+        "key": "mobile_bg", "type": "select", "default": "no_koi", "options": "full,no_koi,none",
+        "name": { "zh-CN": "窄屏背景", "en": "Narrow-screen background" },
+        "help": "手机或窄屏（≤768px）时页首场景如何显示：full=全局，场景完整显示；no_koi=只留水面、不显示鱼（默认）；none=整个背景场景都不显示。宽屏不受影响"
       },
       {
         "key": "scene", "type": "select", "default": "koi", "options": "koi,pond,wraith",
