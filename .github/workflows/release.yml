@@ -14,7 +14,7 @@ jobs:
     steps:
       # No credential left in .git/config: npm install scripts and the build
       # run in this job, and only the release step below is handed the token.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # A v* tag can be neither moved nor deleted, and one that differs from
